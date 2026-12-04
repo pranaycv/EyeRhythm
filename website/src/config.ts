@@ -39,6 +39,11 @@ export const site = {
     updates: "Free for Mac and Windows",
   },
   version: "1.7.0",
+  /**
+   * True once the Mac DMG is Developer ID signed and notarized. While false,
+   * the install help page walks Mac users through Open Anyway.
+   */
+  macNotarized: false,
   recommendedMachine:
     "Tested on Intel Core i7 and on Mac processors. We recommend this configuration.",
   downloads: {
