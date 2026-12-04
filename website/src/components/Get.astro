@@ -1,8 +1,10 @@
 ---
 import { site } from "../config";
+import { downloadTotal, formatCount } from "../lib/downloads";
 
 const mac = site.downloads.mac;
 const win = site.downloads.windows;
+const total = await downloadTotal();
 ---
 
 <section class="get" id="get">
@@ -16,6 +18,11 @@ const win = site.downloads.windows;
     <div class="ticket">
       <p class="ticket__price">{site.price.label}</p>
       <p class="ticket__sub">macOS and Windows</p>
+      <p class="ticket__count" data-download-count-wrap hidden={total === null}>
+        <svg class="dl-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2v8m0 0-3.2-3.2M8 10l3.2-3.2M3 13h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <strong data-download-count>{total === null ? "" : formatCount(total)}</strong>
+        downloads so far
+      </p>
       <ul>
         <li>No account and no license key</li>
         <li>Stays on this computer</li>
@@ -32,7 +39,7 @@ const win = site.downloads.windows;
       <p class="ticket__files">
         EyesRhythm {site.version}. Your browser saves {mac.file} ({mac.size}) or{" "}
         {win.file} ({win.size}). Drag the Mac app into Applications. On Windows,
-        run Setup.
+        run Setup. <a href="/install">First-time install help</a>.
       </p>
     </div>
     <p class="get__machine">{site.recommendedMachine}</p>
@@ -86,6 +93,35 @@ const win = site.downloads.windows;
     font-size: 0.95rem;
   }
 
+  .ticket__count {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 4px 0 2px;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+    background: rgba(0, 113, 227, 0.09);
+    border: 1px solid rgba(0, 113, 227, 0.22);
+    color: var(--blue-deep);
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  .ticket__count[hidden] {
+    display: none;
+  }
+
+  .ticket__count strong {
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .ticket__count .dl-icon {
+    flex: none;
+  }
+
   .ticket__files {
     margin: 4px 0 0;
     font-size: 0.82rem;
@@ -124,3 +160,24 @@ const win = site.downloads.windows;
     font-size: 0.92rem;
   }
 </style>
+
+<script>
+  // Refresh the build-time numbers (hero and this card) from the
+  // edge-cached GitHub total.
+  const wraps = document.querySelectorAll<HTMLElement>("[data-download-count-wrap]");
+  if (wraps.length) {
+    fetch("/api/downloads")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { total?: number | null } | null) => {
+        if (typeof d?.total !== "number" || d.total <= 0) return;
+        const text = d.total.toLocaleString("en-US");
+        for (const wrap of wraps) {
+          const out = wrap.querySelector<HTMLElement>("[data-download-count]");
+          if (!out) continue;
+          out.textContent = text;
+          wrap.hidden = false;
+        }
+      })
+      .catch(() => {});
+  }
+</script>

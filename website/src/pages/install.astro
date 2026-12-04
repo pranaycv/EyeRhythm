@@ -1,0 +1,69 @@
+---
+import Legal from "../components/Legal.astro";
+import { site } from "../config";
+
+const mac = site.downloads.mac;
+const win = site.downloads.windows;
+---
+
+<Legal
+  kicker="Install help"
+  title="Install help, EyesRhythm"
+  description="How to open EyesRhythm the first time on macOS and Windows, and how to allow the camera."
+  heading="Opening it the first time."
+  lede="EyesRhythm is a small independent app. The first time you open it, your computer may ask you to confirm. These are the steps, with nothing hidden."
+>
+  <h2>macOS</h2>
+  <ul>
+    <li>Open <code>{mac.file}</code> and drag EyesRhythm into Applications.</li>
+    <li>Open EyesRhythm from Applications.</li>
+    {
+      site.macNotarized ? null : (
+        <>
+          <li>
+            If macOS says it cannot check the app for malicious software, click{" "}
+            <strong>Done</strong>. Then open <strong>System Settings → Privacy &amp; Security</strong>,
+            scroll down, and click <strong>Open Anyway</strong> next to EyesRhythm.
+            Confirm with your password or Touch ID.
+          </li>
+          <li>
+            On macOS 14 or earlier you can instead right-click the app and choose{" "}
+            <strong>Open</strong>.
+          </li>
+        </>
+      )
+    }
+    <li>
+      When asked, click <strong>Allow</strong> for the camera. If you said no,
+      turn it on in <strong>System Settings → Privacy &amp; Security → Camera</strong>.
+    </li>
+  </ul>
+
+  <h2>Windows</h2>
+  <ul>
+    <li>Run <code>{win.file}</code>. It installs for your user only, without an administrator account.</li>
+    <li>
+      If a blue <strong>Windows protected your PC</strong> box appears, click{" "}
+      <strong>More info</strong>, then <strong>Run anyway</strong>. Windows shows
+      this for new apps that have few downloads yet.
+    </li>
+    <li>
+      If the camera stays dark, open <strong>Settings → Privacy &amp; security → Camera</strong>{" "}
+      and allow desktop apps to use it.
+    </li>
+  </ul>
+
+  <h2>Why the warning</h2>
+  <p>
+    The warning is about who published the file, not about what it does.
+    EyesRhythm runs only on your computer, and its source is public at{" "}
+    <a href="https://github.com/pranaycv/EyeRhythm">github.com/pranaycv/EyeRhythm</a>.
+    Download it only from this site or the GitHub releases page.
+  </p>
+
+  <h2>Still stuck?</h2>
+  <p>
+    Write to <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> or{" "}
+    <a href="https://github.com/pranaycv/EyeRhythm/issues/new/choose">open an issue</a>.
+  </p>
+</Legal>

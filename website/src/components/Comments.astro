@@ -1,0 +1,276 @@
+---
+/**
+ * Visitor comments. Posts go to /api/comments as pending; only comments
+ * approved on /admin/comments are listed here. Rendered client-side so an
+ * approval shows up without a rebuild.
+ */
+---
+
+<section class="comments" id="comments">
+  <div class="wrap">
+    <p class="kicker"><span class="kicker__dot"></span>Comments</p>
+    <h2 class="display">What people say</h2>
+    <p class="lede">
+      Tried EyesRhythm? Leave a note. Every comment is read before it appears
+      here.
+    </p>
+
+    <ol class="comments__list" data-comments-list aria-live="polite"></ol>
+    <p class="comments__empty" data-comments-empty hidden>
+      No comments yet. Be the first.
+    </p>
+
+    <form class="comments__form" data-comments-form novalidate hidden>
+      <label>
+        <span>Name</span>
+        <input name="name" type="text" maxlength="60" autocomplete="nickname" required />
+      </label>
+      <label>
+        <span>Email <em>(optional)</em></span>
+        <input name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" />
+        <small>Never shown on the site. Only used if we need to reply to you.</small>
+      </label>
+      <label>
+        <span>Comment</span>
+        <textarea name="body" rows="4" maxlength="1000" required></textarea>
+      </label>
+      <label class="comments__hp" aria-hidden="true">
+        <span>Website</span>
+        <input name="website" type="text" tabindex="-1" autocomplete="off" />
+      </label>
+      <div class="comments__row">
+        <p class="comments__note">
+          Only your name and comment are shown publicly.
+        </p>
+        <button class="btn btn--primary" type="submit">Send for review</button>
+      </div>
+      <p class="comments__status" data-comments-status role="status"></p>
+    </form>
+  </div>
+</section>
+
+<style>
+  .comments {
+    padding: var(--section) 0;
+  }
+
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+    display: grid;
+    gap: 14px;
+  }
+
+  .display {
+    font-size: clamp(1.9rem, 4vw, 3rem);
+  }
+
+  .comments__list {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .comments__list :global(li) {
+    background: var(--band);
+    border-radius: var(--radius-sm);
+    padding: 18px 20px;
+  }
+
+  .comments__list :global(.c-head) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+  }
+
+  .comments__list :global(.c-name) {
+    font-weight: 600;
+  }
+
+  .comments__list :global(.c-date) {
+    color: var(--text-faint);
+  }
+
+  .comments__list :global(.c-body) {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+
+  .comments__empty {
+    margin: 4px 0 0;
+    color: var(--text-soft);
+  }
+
+  .comments__form {
+    margin-top: 18px;
+    display: grid;
+    gap: 12px;
+  }
+
+  .comments__form[hidden],
+  .comments__empty[hidden] {
+    display: none;
+  }
+
+  label {
+    display: grid;
+    gap: 6px;
+    font-size: 0.9rem;
+    color: var(--text-soft);
+  }
+
+  label em {
+    font-style: normal;
+    color: var(--text-faint);
+  }
+
+  label small {
+    font-size: 0.8rem;
+    color: var(--text-faint);
+  }
+
+  input,
+  textarea {
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+    border: 1px solid var(--stroke-strong);
+    border-radius: 12px;
+    padding: 10px 12px;
+    width: 100%;
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 110px;
+  }
+
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .comments__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .comments__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .comments__note {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-faint);
+  }
+
+  .comments__status {
+    margin: 0;
+    min-height: 1.4em;
+    font-size: 0.92rem;
+    color: var(--text-soft);
+  }
+
+  .comments__status.is-error {
+    color: var(--rose);
+  }
+</style>
+
+<script>
+  type Comment = { id: number; name: string; body: string; created_at: string };
+
+  const list = document.querySelector<HTMLOListElement>("[data-comments-list]");
+  const empty = document.querySelector<HTMLElement>("[data-comments-empty]");
+  const form = document.querySelector<HTMLFormElement>("[data-comments-form]");
+  const status = document.querySelector<HTMLElement>("[data-comments-status]");
+
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+  function render(comments: Comment[]) {
+    if (!list || !empty) return;
+    list.replaceChildren(
+      ...comments.map((c) => {
+        const li = document.createElement("li");
+        const head = document.createElement("p");
+        head.className = "c-head";
+        const name = document.createElement("span");
+        name.className = "c-name";
+        name.textContent = c.name;
+        const date = document.createElement("time");
+        date.className = "c-date";
+        date.dateTime = c.created_at;
+        date.textContent = fmt.format(new Date(c.created_at));
+        head.append(name, date);
+        const body = document.createElement("p");
+        body.className = "c-body";
+        body.textContent = c.body;
+        li.append(head, body);
+        return li;
+      }),
+    );
+    empty.hidden = comments.length > 0;
+  }
+
+  fetch("/api/comments")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { open?: boolean; comments?: Comment[] } | null) => {
+      if (!d?.open) return; // No database yet: keep the section quiet.
+      render(d.comments ?? []);
+      if (form) form.hidden = false;
+    })
+    .catch(() => {});
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!status) return;
+    const fd = new FormData(form);
+    const name = String(fd.get("name") ?? "").trim();
+    const body = String(fd.get("body") ?? "").trim();
+    status.classList.remove("is-error");
+    if (!name || !body) {
+      status.textContent = "Please add your name and a comment.";
+      status.classList.add("is-error");
+      return;
+    }
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (button) button.disabled = true;
+    status.textContent = "Sending…";
+    try {
+      const r = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email: String(fd.get("email") ?? "").trim(),
+          body,
+          website: fd.get("website") ?? "",
+        }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { error?: string };
+      if (!r.ok) throw new Error(d.error || "Something went wrong. Please try again.");
+      form.reset();
+      status.textContent = "Thank you! Your comment will appear here once it has been reviewed.";
+    } catch (err) {
+      status.textContent = err instanceof Error ? err.message : "Something went wrong.";
+      status.classList.add("is-error");
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+</script>

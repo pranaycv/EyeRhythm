@@ -2,3 +2,12 @@
 name = "eyerhythm"
 compatibility_date = "2026-04-28"
 pages_build_output_dir = "dist"
+
+# Comments: a D1 database bound as DB. Schema lives in migrations/; apply
+# new files with
+#   npx wrangler d1 migrations apply eyesrhythm-comments --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "eyesrhythm-comments"
+database_id = "7d99edf9-f174-4210-8f84-f5526dededc7"
+migrations_dir = "migrations"

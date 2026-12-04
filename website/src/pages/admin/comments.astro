@@ -1,0 +1,306 @@
+---
+/**
+ * Private moderation page. Not linked anywhere, noindex, and useless
+ * without the ADMIN_TOKEN secret: every action goes through
+ * /api/admin/comments with that token.
+ */
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Comments review" noindex>
+  <main id="main" class="admin">
+    <h1>Comments review</h1>
+
+    <form class="admin__login" data-login>
+      <label>
+        <span>Admin token</span>
+        <input name="token" type="password" autocomplete="current-password" required />
+      </label>
+      <button class="btn btn--primary" type="submit">Open</button>
+    </form>
+
+    <div data-panel hidden>
+      <div class="admin__tabs" role="tablist">
+        <button type="button" role="tab" data-tab="pending" aria-selected="true">Pending</button>
+        <button type="button" role="tab" data-tab="approved" aria-selected="false">Approved</button>
+        <button type="button" class="admin__logout" data-logout>Sign out</button>
+      </div>
+      <p class="admin__msg" data-msg role="status"></p>
+      <ol class="admin__list" data-list></ol>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .admin {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px var(--gutter) 80px;
+    display: grid;
+    gap: 18px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+  }
+
+  .admin__login {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+  }
+
+  .admin__login[hidden],
+  [data-panel][hidden] {
+    display: none;
+  }
+
+  label {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 260px;
+    font-size: 0.9rem;
+    color: var(--text-soft);
+  }
+
+  input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--stroke-strong);
+    border-radius: 12px;
+  }
+
+  .admin__tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .admin__tabs button,
+  .admin__list :global(button) {
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--stroke-strong);
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .admin__tabs [aria-selected="true"] {
+    background: var(--text);
+    color: #fff;
+    border-color: var(--text);
+  }
+
+  .admin__logout {
+    margin-left: auto;
+  }
+
+  .admin__msg {
+    margin: 0;
+    color: var(--text-soft);
+    min-height: 1.4em;
+  }
+
+  .admin__list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 12px;
+  }
+
+  .admin__list :global(li) {
+    background: var(--band);
+    border-radius: var(--radius-sm);
+    padding: 16px 18px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .admin__list :global(.a-head) {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-soft);
+  }
+
+  .admin__list :global(.a-head strong) {
+    color: var(--text);
+  }
+
+  .admin__list :global(.a-body) {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .admin__list :global(.a-actions) {
+    display: flex;
+    gap: 8px;
+  }
+
+  .admin__list :global(.a-approve) {
+    background: var(--blue-deep);
+    color: #fff;
+    border-color: var(--blue-deep);
+  }
+
+  .admin__list :global(.a-reply) {
+    font-size: 0.9rem;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--stroke-strong);
+    background: #fff;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .admin__list :global(.a-delete) {
+    color: var(--rose);
+  }
+</style>
+
+<script>
+  type Row = { id: number; name: string; email: string | null; body: string; status: string; created_at: string };
+
+  const KEY = "er-admin-token";
+  const login = document.querySelector<HTMLFormElement>("[data-login]")!;
+  const panel = document.querySelector<HTMLElement>("[data-panel]")!;
+  const list = document.querySelector<HTMLOListElement>("[data-list]")!;
+  const msg = document.querySelector<HTMLElement>("[data-msg]")!;
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+  let view: "pending" | "approved" = "pending";
+
+  const store = {
+    get: () => {
+      try {
+        return sessionStorage.getItem(KEY) ?? "";
+      } catch {
+        return "";
+      }
+    },
+    set: (v: string) => {
+      try {
+        if (v) sessionStorage.setItem(KEY, v);
+        else sessionStorage.removeItem(KEY);
+      } catch {}
+    },
+  };
+  let token = store.get();
+
+  async function api(path: string, init: RequestInit = {}) {
+    const r = await fetch(path, {
+      ...init,
+      headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      signOut();
+      throw new Error(d.error ?? "Wrong token.");
+    }
+    if (!r.ok) throw new Error(d.error ?? `Error ${r.status}`);
+    return d;
+  }
+
+  function signOut() {
+    token = "";
+    store.set("");
+    panel.hidden = true;
+    login.hidden = false;
+  }
+
+  async function load() {
+    msg.textContent = "Loading…";
+    try {
+      const d = (await api(`/api/admin/comments?status=${view}`)) as { comments: Row[] };
+      login.hidden = true;
+      panel.hidden = false;
+      render(d.comments);
+      msg.textContent = d.comments.length
+        ? `${d.comments.length} ${view} comment${d.comments.length === 1 ? "" : "s"}`
+        : `No ${view} comments.`;
+    } catch (e) {
+      msg.textContent = (e as Error).message;
+      if (login.hidden === false) alert((e as Error).message);
+    }
+  }
+
+  function button(label: string, cls: string, onClick: () => void) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.className = cls;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  async function act(id: number, action: string) {
+    if (action === "delete" && !confirm("Delete this comment for good?")) return;
+    try {
+      await api("/api/admin/comments", { method: "POST", body: JSON.stringify({ id, action }) });
+      await load();
+    } catch (e) {
+      msg.textContent = (e as Error).message;
+    }
+  }
+
+  function render(rows: Row[]) {
+    list.replaceChildren(
+      ...rows.map((c) => {
+        const li = document.createElement("li");
+        const head = document.createElement("p");
+        head.className = "a-head";
+        const name = document.createElement("strong");
+        name.textContent = c.name;
+        head.append(name, ` · ${new Date(c.created_at).toLocaleString()}`);
+        if (c.email) {
+          const mail = document.createElement("a");
+          mail.href = `mailto:${encodeURIComponent(c.email).replace(/%40/g, "@")}?subject=${encodeURIComponent("About your EyesRhythm comment")}`;
+          mail.textContent = c.email;
+          head.append(" · ", mail);
+        } else {
+          head.append(" · no email");
+        }
+        const body = document.createElement("p");
+        body.className = "a-body";
+        body.textContent = c.body;
+        const actions = document.createElement("div");
+        actions.className = "a-actions";
+        if (c.status === "pending") actions.append(button("Approve", "a-approve", () => act(c.id, "approve")));
+        if (c.email) {
+          const reply = document.createElement("a");
+          reply.className = "a-reply";
+          reply.href = (head.querySelector("a") as HTMLAnchorElement).href;
+          reply.textContent = "Reply by email";
+          actions.append(reply);
+        }
+        else actions.append(button("Hide", "", () => act(c.id, "unapprove")));
+        actions.append(button("Delete", "a-delete", () => act(c.id, "delete")));
+        li.append(head, body, actions);
+        return li;
+      }),
+    );
+  }
+
+  login.addEventListener("submit", (e) => {
+    e.preventDefault();
+    token = String(new FormData(login).get("token") ?? "").trim();
+    store.set(token);
+    load();
+  });
+
+  document.querySelector("[data-logout]")!.addEventListener("click", signOut);
+
+  for (const t of tabs) {
+    t.addEventListener("click", () => {
+      view = t.dataset.tab as typeof view;
+      for (const o of tabs) o.setAttribute("aria-selected", String(o === t));
+      load();
+    });
+  }
+
+  if (token) load();
+</script>

@@ -1,0 +1,96 @@
+---
+import Legal from "../components/Legal.astro";
+import { site } from "../config";
+
+const shots = [
+  { src: "/images/glimpse.jpg", alt: "EyesRhythm at a glance" },
+  { src: "/images/guide/dashboard.jpg", alt: "Dashboard with the Ocular Rhythm Index" },
+  { src: "/images/guide/trace.jpg", alt: "Trace, the live five-minute ORI graph" },
+  { src: "/images/guide/poise.jpg", alt: "Poise, the head-direction dial" },
+  { src: "/images/guide/practice.jpg", alt: "Practice, the guided two-minute session" },
+  { src: "/images/guide/reports.jpg", alt: "Reports of ORI and screen time" },
+];
+---
+
+<Legal
+  kicker="Press"
+  title="Press kit, EyesRhythm"
+  description="Facts, descriptions, logos, and screenshots for writing about EyesRhythm, the free on-device blink rate detector."
+  heading="Press kit."
+  lede="Everything you need to write about EyesRhythm. Use any of it freely. No need to ask first."
+>
+  <h2>In one line</h2>
+  <p>EyesRhythm is a free Mac and Windows app that uses your webcam, on your computer only, to tell you when you have stopped blinking.</p>
+
+  <h2>In a paragraph</h2>
+  <p>
+    Focused screen work lowers how often and how evenly people blink, which can
+    leave the eyes dry and tired. EyesRhythm counts blinks with the built-in or
+    USB webcam and turns rate and regularity into one 0–100 score, the Ocular
+    Rhythm Index. When the score stays low, it nudges you with a quiet visual
+    pulse or a short tone. It also shows which way your head has turned during
+    the day, offers a two-minute guided blink practice, and keeps daily, weekly,
+    and monthly reports. Everything runs on the computer. There is no account,
+    no cloud, and no analytics, and camera frames are never uploaded or recorded.
+  </p>
+
+  <h2>Facts</h2>
+  <ul>
+    <li><strong>Price:</strong> free, no account, no license key</li>
+    <li><strong>Platforms:</strong> macOS and Windows</li>
+    <li><strong>Current version:</strong> {site.version}</li>
+    <li><strong>Privacy:</strong> all processing on the device; no network use for blink data</li>
+    <li><strong>Technology:</strong> Google MediaPipe Face Landmarker, Python, React</li>
+    <li><strong>Source:</strong> <a href="https://github.com/pranaycv/EyeRhythm">github.com/pranaycv/EyeRhythm</a> (PolyForm Noncommercial 1.0.0)</li>
+    <li><strong>Maker:</strong> Pranay Soni, independent developer</li>
+    <li><strong>Not a medical device.</strong> A wellness companion, not for diagnosis or treatment.</li>
+  </ul>
+
+  <h2>Logo</h2>
+  <ul>
+    <li><a href="/logo.svg" download>Logo, SVG</a></li>
+    <li><a href="/app-icon.png" download>App icon, PNG 1024 × 1024</a></li>
+  </ul>
+
+  <h2>Screenshots</h2>
+  <div class="press-shots">
+    {
+      shots.map((s) => (
+        <a href={s.src} download>
+          <img src={s.src} alt={s.alt} loading="lazy" />
+          <span>{s.alt}</span>
+        </a>
+      ))
+    }
+  </div>
+
+  <h2>Contact</h2>
+  <p>
+    <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. Happy to
+    answer questions, share a build early, or explain how the blink detection works.
+  </p>
+</Legal>
+
+<style>
+  .press-shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: 14px;
+  }
+
+  .press-shots a {
+    display: grid;
+    gap: 6px;
+    text-decoration: none;
+    font-size: 0.85rem;
+  }
+
+  .press-shots img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 14px;
+    border: 1px solid var(--stroke);
+  }
+</style>

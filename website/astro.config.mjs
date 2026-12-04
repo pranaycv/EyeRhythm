@@ -9,7 +9,7 @@ export default defineConfig({
   site,
   integrations: [
     sitemap({
-      filter: (page) => !page.includes("/404"),
+      filter: (page) => !page.includes("/404") && !page.includes("/admin"),
       serialize(item) {
         const url = item.url.replace(/\/$/, "");
         if (url === site) {

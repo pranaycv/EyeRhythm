@@ -77,6 +77,7 @@ jobs:
         run: npm run build
         env:
           PUBLIC_SITE_URL: ${{ env.PUBLIC_SITE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Upload dist
         # Preview deploys still share this artifact. A full Actions storage
@@ -100,11 +101,14 @@ jobs:
       name: website-preview
       url: ${{ steps.deploy.outputs.deployment-url }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Fetch dist
         uses: actions/download-artifact@v4
         with:
           name: website-dist
-          path: dist
+          path: website/dist
 
       - name: Ensure Pages project exists
         continue-on-error: true
@@ -120,6 +124,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: website
           command: pages deploy dist --project-name=${{ env.CF_PROJECT }} --branch=${{ github.head_ref }} --commit-dirty=true
 
       - name: Comment preview URL
@@ -180,6 +185,7 @@ jobs:
         run: npm run build
         env:
           PUBLIC_SITE_URL: ${{ env.PUBLIC_SITE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Ensure Pages project exists
         continue-on-error: true

@@ -7,6 +7,8 @@ Allow: /
 
 # Installer binaries are linked, not stored on this site.
 Disallow: /downloads/
+Disallow: /admin/
+Disallow: /api/
 
 Sitemap: ${sitemap.href}
 `;

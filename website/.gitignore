@@ -3,3 +3,7 @@ dist/
 .astro/
 .DS_Store
 *.local
+
+# Cloudflare local dev state and secrets
+.wrangler/
+.dev.vars
