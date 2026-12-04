@@ -3,10 +3,18 @@
  * Visitor comments. Posts go to /api/comments as pending; only comments
  * approved on /admin/comments are listed here. Rendered client-side so an
  * approval shows up without a rebuild.
+ *
+ * `embedded` renders it inside another section (About) on that section's
+ * grey band instead of as a section of its own.
  */
+interface Props {
+  embedded?: boolean;
+}
+const { embedded = false } = Astro.props;
+const Tag = embedded ? "div" : "section";
 ---
 
-<section class="comments" id="comments">
+<Tag class:list={["comments", embedded && "comments--embedded"]} id="comments">
   <div class="wrap">
     <p class="kicker"><span class="kicker__dot"></span>Comments</p>
     <h2 class="display">What people say</h2>
@@ -47,11 +55,20 @@
       <p class="comments__status" data-comments-status role="status"></p>
     </form>
   </div>
-</section>
+</Tag>
 
 <style>
   .comments {
     padding: var(--section) 0;
+    scroll-margin-top: calc(var(--nav-h) + 10px);
+  }
+
+  .comments--embedded {
+    padding: clamp(40px, 6vw, 72px) 0 0;
+  }
+
+  .comments--embedded .comments__list :global(li) {
+    background: #fff;
   }
 
   .wrap {
