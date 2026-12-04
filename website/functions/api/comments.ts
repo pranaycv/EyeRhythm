@@ -19,10 +19,13 @@ interface D1Stmt {
 }
 interface Env {
   DB?: { prepare(sql: string): D1Stmt };
+  /** Service binding to the eyesrhythm-notify Worker (email alerts). */
+  NOTIFY?: { fetch(input: string, init?: RequestInit): Promise<Response> };
 }
 interface Ctx {
   request: Request;
   env: Env;
+  waitUntil(p: Promise<unknown>): void;
 }
 
 const NAME_MAX = 60;
@@ -53,7 +56,7 @@ async function hashIp(ip: string): Promise<string> {
 const clean = (v: unknown, max: number) =>
   typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max) : "";
 
-export const onRequestPost = async ({ request, env }: Ctx) => {
+export const onRequestPost = async ({ request, env, waitUntil }: Ctx) => {
   if (!env.DB) return json({ error: "Comments are not open yet." }, 503);
 
   let data: Record<string, unknown>;
@@ -92,5 +95,16 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
 
   await env.DB.prepare("INSERT INTO comments (name, email, body, ip_hash) VALUES (?, ?, ?, ?)")
     .bind(name, email || null, body, ipHash).run();
+
+  // Email the owner after responding; a failed alert never loses the comment.
+  if (env.NOTIFY) {
+    waitUntil(
+      env.NOTIFY.fetch("https://notify/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email: email || null, body }),
+      }).catch(() => undefined),
+    );
+  }
   return json({ ok: true }, 201);
 };

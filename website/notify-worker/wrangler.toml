@@ -1,0 +1,16 @@
+# Sends "new comment" alerts for the website. It has no public URL: the
+# Pages site reaches it only through the NOTIFY service binding.
+#
+# Deploy (rarely needed, only when this folder changes):
+#   cd website && npx wrangler deploy -c notify-worker/wrangler.toml
+# The recipient is a secret so it stays out of this public repo. It must be
+# a verified Email Routing destination on eyesrhythm.com:
+#   npx wrangler secret put NOTIFY_TO -c notify-worker/wrangler.toml
+name = "eyesrhythm-notify"
+main = "src/index.ts"
+compatibility_date = "2026-04-28"
+workers_dev = false
+preview_urls = false
+
+[[send_email]]
+name = "EMAIL"

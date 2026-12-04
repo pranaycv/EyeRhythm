@@ -11,3 +11,8 @@ binding = "DB"
 database_name = "eyesrhythm-comments"
 database_id = "7d99edf9-f174-4210-8f84-f5526dededc7"
 migrations_dir = "migrations"
+
+# Email alert for each new comment, sent by the notify-worker/ Worker.
+[[services]]
+binding = "NOTIFY"
+service = "eyesrhythm-notify"
