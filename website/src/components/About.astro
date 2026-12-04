@@ -1,5 +1,6 @@
 ---
 import { site } from "../config";
+import Comments from "./Comments.astro";
 ---
 
 <section class="about" id="about">
@@ -40,13 +41,15 @@ import { site } from "../config";
       <p>
         We believe the best products are shaped by real experiences and honest
         feedback. If you choose to try EyesRhythm, we would greatly appreciate
-        hearing about your experience at{" "}
+        hearing about your experience. <a href="#comments">Leave a comment
+        below</a> or write to{" "}
         <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.
         Your feedback will help us continue improving the product and ensure
         that it remains simple, useful, reliable, and unobtrusive.
       </p>
     </div>
   </div>
+  <Comments embedded />
 </section>
 
 <style>
