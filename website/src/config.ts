@@ -43,14 +43,14 @@ export const site = {
    * True once the Mac DMG is Developer ID signed and notarized. While false,
    * the install help page walks Mac users through Open Anyway.
    */
-  macNotarized: false,
+  macNotarized: true,
   recommendedMachine:
     "Tested on Intel Core i7 and on Mac processors. We recommend this configuration.",
   downloads: {
     mac: {
       href: `${DOWNLOAD_BASE}/EyesRhythm-1.7.0.dmg`,
       file: "EyesRhythm-1.7.0.dmg",
-      size: "93 MB",
+      size: "94 MB",
       label: "macOS",
     },
     windows: {
