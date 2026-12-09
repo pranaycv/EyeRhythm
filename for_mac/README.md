@@ -142,7 +142,37 @@ You must rebuild. Editing Python / React files does **not** update an already-bu
 
 Do not send the project folder, `build/`, or the virtual environment.
 
-Code signing and notarization are not covered by these scripts.
+### Signed and notarized builds
+
+Without extra setup the scripts sign the app ad-hoc. macOS then blocks the
+first open until the user clicks **Open Anyway** in System Settings →
+Privacy & Security. A notarized build opens with no warning.
+
+One-time setup:
+
+1. Join the Apple Developer Program ($99 a year).
+2. In Xcode → Settings → Accounts → Manage Certificates, add a
+   **Developer ID Application** certificate. (An "Apple Development"
+   certificate cannot be notarized.)
+3. Create an app-specific password at [account.apple.com](https://account.apple.com),
+   then save it in the keychain:
+
+   ```bash
+   xcrun notarytool store-credentials eyesrhythm-notary --apple-id YOU@example.com --team-id TEAMID
+   ```
+
+Each release:
+
+```bash
+export MAC_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export NOTARY_PROFILE=eyesrhythm-notary
+./for_mac/build_dmg.sh
+```
+
+`build_mac.sh` signs every binary with the hardened runtime and the
+entitlements in `for_mac/entitlements.plist` (camera access included).
+`make_dmg.sh` signs the DMG, sends it to Apple, waits, and staples the ticket.
+List your identities with `security find-identity -v -p codesigning`.
 
 ---
 

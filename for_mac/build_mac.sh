@@ -128,8 +128,6 @@ stamp_macos_camera_usage() {
             "$buddy" -c "Add :CFBundleIconFile string EyeRhythm" "$plist"
         fi
     fi
-    codesign --force --deep --sign - "$app" >/dev/null
-    xattr -cr "$app" 2>/dev/null || true
 }
 
 slim_macos_bundle() {
@@ -169,16 +167,56 @@ slim_macos_bundle() {
     fi
     find "$app" -type f \( -name '*.so' -o -name '*.dylib' \) -print0 \
         | xargs -0 strip -x 2>/dev/null || true
-    codesign --force --deep --sign - "$app" >/dev/null
+    # The deletions above leave PyInstaller symlinks pointing at nothing.
+    # Strict code-sign verification (and notarization) reject those.
+    find "$app" -type l ! -exec test -e {} \; -delete
+}
+
+sign_macos_app() {
+    # Without MAC_SIGN_IDENTITY: ad-hoc signature, as before. macOS then
+    # asks first-time users to approve the app in Privacy & Security.
+    #
+    # With MAC_SIGN_IDENTITY="Developer ID Application: Name (TEAMID)":
+    # sign every nested binary, then the bundle, with the hardened runtime
+    # and a secure timestamp, so make_dmg.sh can notarize the result.
+    local app="$1"
+    local id="${MAC_SIGN_IDENTITY:-}"
     xattr -cr "$app" 2>/dev/null || true
+    if [ -z "$id" ]; then
+        echo "Signing ad-hoc (set MAC_SIGN_IDENTITY for a notarizable build)..."
+        codesign --force --deep --sign - "$app" >/dev/null
+        return 0
+    fi
+    local ent="$SCRIPT_DIR/entitlements.plist"
+    echo "Signing with: $id"
+    # Inside out: loose Mach-O files first, then framework bundles, then
+    # the app. The main executable is signed with the app bundle itself.
+    find "$app/Contents" -type f ! -path "$app/Contents/MacOS/*" -print0 \
+        | while IFS= read -r -d '' f; do
+            if file -b "$f" | grep -q "Mach-O"; then
+                codesign --force --timestamp --options runtime \
+                    --sign "$id" "$f" >/dev/null
+            fi
+        done
+    find "$app/Contents" -type d -name "*.framework" -print0 \
+        | while IFS= read -r -d '' fw; do
+            codesign --force --timestamp --options runtime \
+                --sign "$id" "$fw" >/dev/null
+        done
+    codesign --force --timestamp --options runtime \
+        --entitlements "$ent" --sign "$id" "$app"
+    codesign --verify --strict --deep --verbose=1 "$app"
 }
 
 echo
 if [ -d "dist/EyesRhythm.app" ]; then
     stamp_macos_camera_usage "$ROOT/dist/EyesRhythm.app"
     slim_macos_bundle "$ROOT/dist/EyesRhythm.app"
+    sign_macos_app "$ROOT/dist/EyesRhythm.app"
     echo "SUCCESS:  dist/EyesRhythm.app"
-    echo "First open: right-click → Open, then Allow the camera."
+    if [ -z "${MAC_SIGN_IDENTITY:-}" ]; then
+        echo "First open: System Settings → Privacy & Security → Open Anyway, then Allow the camera."
+    fi
     echo
     echo "Drag-to-Applications installer:"
     echo "  ./for_mac/make_dmg.sh   →  dist/EyesRhythm.dmg"

@@ -51,6 +51,23 @@ hdiutil create \
     -o "$DMG_OUT"
 rm -rf "$STAGING" "$TMP_DMG"
 
+# Developer ID builds: sign the image, then notarize and staple it so
+# Gatekeeper opens it without a warning. NOTARY_PROFILE is the keychain
+# profile saved once with `xcrun notarytool store-credentials`.
+if [ -n "${MAC_SIGN_IDENTITY:-}" ]; then
+    echo "Signing DMG…"
+    codesign --force --timestamp --sign "$MAC_SIGN_IDENTITY" "$DMG_OUT"
+    if [ -n "${NOTARY_PROFILE:-}" ]; then
+        echo "Submitting to Apple notary service (usually 2–15 minutes)…"
+        xcrun notarytool submit "$DMG_OUT" \
+            --keychain-profile "$NOTARY_PROFILE" --wait
+        xcrun stapler staple "$DMG_OUT"
+        spctl -a -t open --context context:primary-signature -vv "$DMG_OUT"
+    else
+        echo "NOTARY_PROFILE not set: DMG is signed but not notarized."
+    fi
+fi
+
 # Drop PyInstaller leftovers so dist/ only keeps the shippable DMG
 # (plus windows/ if present). Keep the .app only when KEEP_APP=1.
 if [ "${KEEP_APP:-0}" != "1" ]; then
