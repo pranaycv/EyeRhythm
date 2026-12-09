@@ -162,19 +162,21 @@ const total = await downloadTotal();
 </style>
 
 <script>
-  // Refresh the build-time numbers (hero and this card) from the
-  // edge-cached GitHub total.
+  // Refresh the build-time numbers (hero and this card) from the live
+  // total. Only ever raise them: if the API answer is older than the
+  // build (browser cache, GitHub hiccup), keep the higher number.
   const wraps = document.querySelectorAll<HTMLElement>("[data-download-count-wrap]");
+  const shown = (el: HTMLElement | null) =>
+    Number((el?.textContent ?? "").replace(/[^\d]/g, "")) || 0;
   if (wraps.length) {
     fetch("/api/downloads")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { total?: number | null } | null) => {
         if (typeof d?.total !== "number" || d.total <= 0) return;
-        const text = d.total.toLocaleString("en-US");
         for (const wrap of wraps) {
           const out = wrap.querySelector<HTMLElement>("[data-download-count]");
-          if (!out) continue;
-          out.textContent = text;
+          if (!out || d.total <= shown(out)) continue;
+          out.textContent = d.total.toLocaleString("en-US");
           wrap.hidden = false;
         }
       })
